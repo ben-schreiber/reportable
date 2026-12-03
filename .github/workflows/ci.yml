@@ -38,8 +38,12 @@ jobs:
           targets: thumbv7em-none-eabi
           components: ${{ matrix.toolchain == 'stable' && 'rustfmt, clippy' || '' }}
 
+      # The diesel tests run against SQLite.
+      - name: 🗄️ Install SQLite
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
       - name: 🧪 Test
-        run: cargo +${{ matrix.toolchain }} test --workspace --locked
+        run: cargo +${{ matrix.toolchain }} test --workspace --all-features --locked
 
       - name: 🔬 Check no_std
         run: cargo +${{ matrix.toolchain }} check --lib --locked --target thumbv7em-none-eabi

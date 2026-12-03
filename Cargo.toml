@@ -20,9 +20,12 @@ resolver = "3"
 [dependencies]
 reportable-derive = { version = "=0.1.5", path = "reportable-derive" }
 serde = { version = "1", default-features = false, features = ["derive"], optional = true }
+diesel = { version = "2.1", default-features = false, optional = true }
 
 [features]
 serde = ["dep:serde"]
+diesel = ["dep:diesel"]
 
 [dev-dependencies]
 thiserror = "2"
+diesel = { version = "2.1", default-features = false, features = ["sqlite"] }
