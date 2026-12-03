@@ -4,7 +4,7 @@ Declare who should receive an error's diagnostic details: your operators or the 
 
 `reportable` provides `ReportTo`, the `Reportable` trait, and a derive macro for error
 structs and nested error enums. It works alongside `thiserror` and does not depend on a logging framework,
-HTTP library, or error tracker. The runtime crate supports `no_std` without allocation.
+HTTP library, or error tracker. Without the `diesel` feature, the runtime crate supports `no_std` without allocation.
 
 ## Installation
 
@@ -121,6 +121,32 @@ implementation or a worker's job handler. Lower layers should return errors with
 reporting them. Avoid a second capture through `#[instrument(err)]`, middleware, or
 `sentry::capture_error` on the same path. Retry policy belongs to the application.
 
+## Optional features
+
+- `serde`: derive `Serialize` and `Deserialize` for `ReportTo`.
+- `diesel`: store `ReportTo` in a `Text` column on any Diesel backend. It is written as
+  `"internal"` or `"caller"`, and reading any other value is a deserialization error.
+  Enable a backend feature on your own `diesel` dependency. Diesel requires `std` before 2.4;
+  Diesel 2.4 can run without it (for example, with `sqlite-no-std`), but this feature still needs `alloc`.
+
+```rust,ignore
+diesel::table! {
+    errors (id) {
+        id -> Integer,
+        report_to -> Text,
+    }
+}
+
+diesel::insert_into(errors::table)
+    .values(errors::report_to.eq(error.report_to()))
+    .execute(&mut conn)?;
+
+let internal: Vec<i32> = errors::table
+    .filter(errors::report_to.eq(ReportTo::Internal))
+    .select(errors::id)
+    .load(&mut conn)?;
+```
+
 ## Compile-time checks
 
 An unclassified variant is rejected:
@@ -161,9 +187,9 @@ enum Error {
 ## Development
 
 ```sh
-cargo test --workspace --locked
+cargo test --workspace --all-features --locked
 cargo fmt --all --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo doc --workspace --no-deps --locked
 ```
 
